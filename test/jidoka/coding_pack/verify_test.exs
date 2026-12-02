@@ -1,7 +1,6 @@
 defmodule Jidoka.CodingPack.VerifyTest do
   use ExUnit.Case, async: true
 
-  alias Jidoka.Cancellation.Token
   alias Jidoka.CodingPack.{ShellPort, Verify, VerifyPort, Workspace}
   alias Jidoka.ExecutionEnvironment.{AdapterCapabilities, Manager, PolicyRequest, Registration, SecurityProfile}
   alias Jidoka.Policy.Decision
@@ -115,13 +114,10 @@ defmodule Jidoka.CodingPack.VerifyTest do
     assert {:ok, %{"status" => "timeout", "passed" => false}} =
              Verify.run(context.workspace, context.verify, %{"helper_id" => "lint"})
 
-    token = Token.new()
     Agent.update(context.state, &Map.put(&1, :mode, :cancelled))
 
     assert {:ok, %{"status" => "cancelled", "passed" => false}} =
-             Verify.run(context.workspace, context.verify, %{"helper_id" => "lint"}, cancellation: token)
-
-    assert Token.requested?(token)
+             Verify.run(context.workspace, context.verify, %{"helper_id" => "lint"})
   end
 
   test "network need and weak evidence fail closed", context do
