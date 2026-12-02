@@ -103,6 +103,7 @@ defmodule Jidoka.CodingPack.ShellTest do
     cases = [
       {:nonzero, %{"status" => "nonzero", "exit_status" => 7}},
       {:timeout, %{"status" => "timeout", "exit_status" => nil}},
+      {:cancelled, %{"status" => "cancelled", "exit_status" => nil}},
       {:oversized, %{"status" => "ok", "stdout_truncated" => true, "stderr_truncated" => true}}
     ]
 
@@ -114,14 +115,6 @@ defmodule Jidoka.CodingPack.ShellTest do
       assert byte_size(result["stderr"]) <= 32
     end
 
-    token = Token.new()
-    Agent.update(context.state, &Map.put(&1, :mode, :cancelled))
-
-    assert {:ok, %{"status" => "cancelled"}} =
-             Shell.run(context.workspace, context.port, %{"command" => "echo"}, cancellation: token)
-
-    assert Token.requested?(token)
-
     for mode <- [:adapter_error, :close_error] do
       Agent.update(context.state, &Map.put(&1, :mode, mode))
 
@@ -130,6 +123,16 @@ defmodule Jidoka.CodingPack.ShellTest do
     end
 
     assert Enum.count(events(context.state), &(&1 == :close)) == 6
+  end
+
+  test "rejects a cancelled request before acquiring an environment", context do
+    token = Token.new()
+    :ok = Token.request(token)
+
+    assert {:error, %Jidoka.CodingPack.Error{code: :coding_shell_cancelled}} =
+             Shell.run(context.workspace, context.port, %{"command" => "echo"}, cancellation: token)
+
+    assert events(context.state) == [:open]
   end
 
   test "fails closed after execution when shell evidence or limits are weaker", context do

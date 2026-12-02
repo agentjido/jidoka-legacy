@@ -3,7 +3,6 @@ defmodule Jidoka.TestSupport.CodingPackShellAdapter do
 
   @behaviour Jidoka.ExecutionEnvironment.Adapter
 
-  alias Jidoka.Cancellation.Token
   alias Jidoka.ExecutionEnvironment.{Binding, Checkpoint, EnforcementEvidence}
 
   @impl true
@@ -40,10 +39,6 @@ defmodule Jidoka.TestSupport.CodingPackShellAdapter do
 
       :adapter_error ->
         {:error, :injected_execute_failure}
-
-      :cancelled ->
-        if token = Keyword.get(opts, :cancellation), do: Token.request(token)
-        {:ok, result(:cancelled, request, opts), execute_evidence(request, opts)}
 
       mode ->
         {:ok, result(mode, request, opts), execute_evidence(request, opts)}
